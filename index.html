@@ -72,7 +72,7 @@ main section{padding:26px 0;border-bottom:1px solid var(--trait)}
 <section><h2>Taxes et portion imposable</h2><p class="aide" style="margin-top:10px">Rien à remplir. Ces montants servent à l'administration et suivent les calculs du formulaire Excel.</p><table class="tx" id="taxes"></table></section>
 <style>
 #pfin .gros{width:100%;min-height:58px;font-size:18px}#pfin>*+*{margin-top:12px}#courriel{border:2px solid var(--ink);border-radius:6px;padding:16px}#courriel>*+*{margin-top:12px}
-#ordi>*+*{margin-top:10px}#ordi h3:not(:first-child){margin-top:20px}.bt{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--trait);border-radius:4px;color:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+#ordi>*+*{margin-top:10px}#ofich{overflow-wrap:anywhere;display:block}#ordi h3:not(:first-child){margin-top:20px}.bt{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--trait);border-radius:4px;color:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 #pj{list-style:none;padding:0;margin:0}#pj li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--trait);min-height:48px;overflow-wrap:anywhere}#pj li span{flex:1}#pj button{border:0;font-size:22px;padding:0;width:44px}
 .fich{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--trait);border-radius:4px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer}.fich input{position:absolute;opacity:0;width:1px;min-height:0;height:1px;padding:0}.fich:focus-within{outline:3px solid var(--foc);outline-offset:2px}
 </style>
@@ -84,8 +84,8 @@ main section{padding:26px 0;border-bottom:1px solid var(--trait)}
   <label class="fich" id="lrecus">Ajouter des reçus (photo ou PDF)<input type="file" id="recus" accept="image/*,application/pdf" multiple></label>
   <button class="p gros" id="envoi">Envoyer</button>
   <div id="ordi" hidden><h3>1. Téléchargez l'Excel</h3><button class="p gros" id="o1">Télécharger l'Excel</button>
-   <h3>2. Ouvrez votre courriel</h3><p class="mut">Le message s'ouvre déjà écrit. Choisissez ce que vous utilisez.</p><div class="puces"><a class="bt" data-c="gmail" target="_blank" rel="noopener">Gmail</a><a class="bt" data-c="outlook" target="_blank" rel="noopener">Outlook sur le Web</a><a class="bt" data-c="app">Application courriel de l'ordinateur</a></div>
-   <h3>3. Joignez les fichiers et envoyez</h3><p>Avec le trombone de votre courriel, ajoutez l'Excel (dans le dossier Téléchargements) et vos reçus, puis envoyez.</p></div><button id="annul" style="width:100%">Annuler</button>
+   <h3>2. Ouvrez votre courriel</h3><p class="mut">Le message s'ouvre déjà écrit. Choisissez ce que vous utilisez.</p><div class="puces"><a class="bt p2" data-c="app" id="capp">Application courriel de l'ordinateur</a><a class="bt" data-c="gmail" target="_blank" rel="noopener">Gmail</a><a class="bt" data-c="outlook" target="_blank" rel="noopener">Outlook sur le Web</a></div>
+   <h3>3. Joignez les fichiers et envoyez</h3><p id="o3">Avec le trombone de votre courriel, ajoutez l'Excel (dans le dossier Téléchargements) et vos reçus, puis envoyez.</p><p class="aide" id="ofich" hidden></p></div><button id="annul" style="width:100%">Annuler</button>
   <p class="mut" id="mode"></p></div>
  <p id="fait" role="status" style="font-weight:600;overflow-wrap:anywhere"></p>
  <button id="excel1" style="width:100%">Enregistrer l'Excel seulement</button>
@@ -221,11 +221,17 @@ function listes() {
 function tout() { if (mail && mail.id !== cour.id) { fermerCourriel(); $('fait').textContent = ''; } ['name', 'code', 'cp', 'com'].forEach(k => $(k).value = cour[k] || ''); dessiner(); listes(); }
 let tm; function message(t, act, fn) { clearTimeout(tm); const e = $('msg'); e.textContent = ''; const s = document.createElement('span'); s.textContent = t; e.append(s); if (act) { const b = document.createElement('button'); b.textContent = act; b.onclick = () => { e.hidden = true; fn(); }; e.append(b); } e.hidden = false; tm = setTimeout(() => e.hidden = true, act ? 9000 : 5000); }
 
+const android = /Android/i.test(navigator.userAgent), tactile = matchMedia('(pointer:coarse)').matches || android;
 /* Aide affichée ou masquée */
 let avecAide = true; try { avecAide = localStorage.getItem('cdd2:aide') !== 'non'; } catch {}
 const poserAide = () => { document.body.classList.toggle('sansaide', !avecAide); $('btnAide').textContent = avecAide ? "Masquer l'aide" : "Afficher l'aide"; $('btnAide').setAttribute('aria-pressed', avecAide); };
 $('btnAide').onclick = () => { avecAide = !avecAide; try { localStorage.setItem('cdd2:aide', avecAide ? 'oui' : 'non'); } catch {} poserAide(); };
 poserAide();
+if (tactile) { // téléphone : une seule façon d'ouvrir le courriel, et le chemin exact du fichier
+  $('capp').textContent = 'Ouvrir mon courriel'; document.querySelectorAll('#ordi [data-c=gmail], #ordi [data-c=outlook]').forEach(a => a.hidden = true);
+  $('ordi').querySelector('.mut').textContent = "Le message s'ouvre déjà écrit, avec l'adresse. L'Excel n'y est pas encore.";
+  $('o3').innerHTML = "Dans le courriel, touchez le trombone , puis <b>Joindre un fichier</b>. Ouvrez <b>Téléchargements</b> et choisissez l'Excel. Recommencez pour vos reçus, puis envoyez.";
+}
 
 /* Actions */
 const reuDe = e => cour.m[+e.closest('.reu')?.dataset.n];
@@ -283,7 +289,8 @@ $('excel1').onclick = verifiePuis(async () => {
 /* Courriel : partage direct avec pièces jointes si l'appareil le permet, sinon téléchargement + courriel préparé. */
 let recus = [], mail = null, pret = null, tour = 0;
 const DEST = DESTINATAIRE;
-const partageable = l => { try { if (!matchMedia('(pointer:coarse)').matches) return false; return !!navigator.canShare?.({ files: l }); } catch { return false; } };
+// Chrome sur Android refuse de partager un fichier Excel : on passe par les trois étapes.
+const partageable = l => { try { if (!tactile || android) return false; return !!navigator.canShare?.({ files: l }); } catch { return false; } };
 function modeEnvoi(direct) {
   $('envoi').hidden = !direct; $('tpj').textContent = direct ? 'Pièces jointes' : 'Fichier à joindre'; $('ordi').hidden = direct; $('lrecus').hidden = !direct;
   $('mode').textContent = direct ? "L'Excel et les reçus seront joints. L'adresse sera copiée : collez-la dans « À »." : '';
@@ -296,7 +303,7 @@ function lienCourriel(k) {
   return `mailto:${e(to).replace('%40', '@')}?subject=${e(su)}&body=${e(bo.replace(/\n/g, '\r\n'))}`;
 }
 const adresseOk = () => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test($('mto').value.trim()) || ($('mto').focus(), $('fait').textContent = "Vérifiez l'adresse courriel.", false);
-$('o1').onclick = () => { if (!pret) return; telecharger(pret.l[0]); $('fait').textContent = `Excel téléchargé : ${pret.l[0].name}`; };
+$('o1').onclick = () => { if (!pret) return; telecharger(pret.l[0]); $('fait').textContent = `Excel téléchargé : ${pret.l[0].name}`; $('ofich').hidden = false; $('ofich').textContent = `Fichier à joindre : ${pret.l[0].name}`; };
 $('ordi').addEventListener('click', ev => { const a = ev.target.closest('a[data-c]'); if (!a) return; if (!adresseOk()) return ev.preventDefault(); a.href = lienCourriel(a.dataset.c); $('fait').textContent = 'Une fois le courriel parti, cliquez sur « Marquer comme envoyé ».'; });
 document.querySelectorAll('#ordi a').forEach(a => a.href = '#');
 async function preparer() { // fait d'avance : le partage doit suivre immédiatement le toucher
